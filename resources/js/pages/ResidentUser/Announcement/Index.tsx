@@ -1,0 +1,129 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head } from '@inertiajs/react';
+import { useState } from 'react';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    {
+        title: 'User Dashboard',
+        href: '/dashboard',
+    },
+    {
+        title: 'Announcements',
+        href: '/residentuser/announcements',
+    },
+];
+
+export default function Index({ announcements }) {
+    const [filter, setFilter] = useState('all');
+
+    // 🔎 Filter announcements by created_at
+    const filteredAnnouncements = announcements.data.filter((announcement) => {
+        const createdDate = new Date(announcement.created_at);
+        const today = new Date();
+        const diffDays = Math.floor((today.getTime() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        switch (filter) {
+            case 'today':
+                return diffDays === 0;
+            case 'yesterday':
+                return diffDays === 1;
+            case 'last5days':
+                return diffDays <= 5;
+            case 'last30days':
+                return diffDays <= 30;
+            default:
+                return true;
+        }
+    });
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Announcement" />
+            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                    <h1 className="text-2xl font-semibold">Announcement</h1>
+
+                    {/* Modern Date Filter */}
+                    <div className="flex items-center gap-2">
+                        <Select onValueChange={setFilter} defaultValue="all">
+                            <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder="Filter by date" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All</SelectItem>
+                                <SelectItem value="today">Today</SelectItem>
+                                <SelectItem value="yesterday">Yesterday</SelectItem>
+                                <SelectItem value="last5days">Last 5 Days</SelectItem>
+                                <SelectItem value="last30days">Last 30 Days</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
+                    <div className="p-6">
+                        {filteredAnnouncements && filteredAnnouncements.length > 0 ? (
+                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                                {filteredAnnouncements.map((announcement) => (
+                                    <div
+                                        key={announcement.id}
+                                        className="block max-w-sm transform rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition duration-300 ease-in-out hover:scale-105 hover:border-blue-400 hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 hover:shadow-xl dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-500 dark:hover:from-blue-900 dark:hover:to-blue-800"
+                                    >
+                                        <div className="mb-2 flex items-start justify-between">
+                                            <h5 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">{announcement.title}</h5>
+                                            <span
+                                                className={`rounded-full px-2 py-1 text-xs ${
+                                                    announcement.type === 'urgent'
+                                                        ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                                                        : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                                                }`}
+                                            >
+                                                {announcement.type}
+                                            </span>
+                                        </div>
+
+                                        <p className="mb-3 font-normal text-gray-700 dark:text-gray-400">
+                                            {announcement.message.length > 100
+                                                ? `${announcement.message.substring(0, 100)}...`
+                                                : announcement.message}
+                                        </p>
+
+                                        {announcement.meeting_date && (
+                                            <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
+                                                📅 Meeting Date:{' '}
+                                                {new Date(announcement.meeting_date).toLocaleDateString('en-US', {
+                                                    year: 'numeric',
+                                                    month: 'long',
+                                                    day: 'numeric',
+                                                })}
+                                            </p>
+                                        )}
+
+                                        <time className="block text-xs text-gray-400">
+                                            Posted:{' '}
+                                            {new Date(announcement.created_at).toLocaleString('en-US', {
+                                                year: 'numeric',
+                                                month: 'long',
+                                                day: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                            })}
+                                        </time>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-12 text-center">
+                                <div className="mb-4 text-lg text-gray-400">📢</div>
+                                <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-white">No announcements found</h3>
+                                <p className="text-gray-500 dark:text-gray-400">Try adjusting the date filter.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </AppLayout>
+    );
+}
